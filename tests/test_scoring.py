@@ -15,7 +15,13 @@ def test_summarize() -> None:
     assert summary.max_score == 600
     assert summary.correct == 2
     assert summary.total == 3
-    assert summary.average_time == 2.0
+    assert summary.average_time == 2.5  # solo le risposte corrette (0.0 e 5.0)
+
+
+def test_average_time_without_correct_answers() -> None:
+    summary = summarize([AnswerResult(False, 1.0), AnswerResult(False, 3.0)])
+    assert summary.correct == 0
+    assert summary.average_time == 0.0
 
 
 def test_summarize_empty() -> None:

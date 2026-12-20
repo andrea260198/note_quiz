@@ -68,6 +68,11 @@ QPushButton:hover {{ border-color: #6a6af0; }}
 """
 
 
+def format_average_time(average_time: float, correct: int) -> str:
+    """Tempo medio delle risposte corrette; un trattino se non ce ne sono."""
+    return f"{average_time:.2f} s" if correct > 0 else "-"
+
+
 def _button_style(bg: str = "#f4f4f8", fg: str = "#1d1d1f") -> str:
     return BUTTON_STYLE.format(bg=bg, fg=fg)
 
@@ -168,7 +173,7 @@ class ResultsPage(QWidget):
                 str(row + 1),
                 str(record.score),
                 f"{record.correct}/{record.total}",
-                f"{record.average_time:.2f} s",
+                format_average_time(record.average_time, record.correct),
                 when,
             )
             is_current = record is current
@@ -266,7 +271,7 @@ class MainWindow(QMainWindow):
         lines = [
             summary.rating,
             f"Note corrette: <b>{summary.correct}/{summary.total}</b>"
-            f" &nbsp; Tempo medio: <b>{summary.average_time:.2f} s</b>",
+            f" &nbsp; Tempo medio (risposte corrette): <b>{format_average_time(summary.average_time, summary.correct)}</b>",
         ]
         try:
             records = save_record(self._history_path, record)

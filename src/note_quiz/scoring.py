@@ -23,7 +23,7 @@ class Summary:
     max_score: int
     correct: int
     total: int
-    average_time: float
+    average_time: float  # solo risposte corrette
 
     @property
     def rating(self) -> str:
@@ -47,11 +47,14 @@ def score_answer(correct: bool, elapsed: float) -> int:
 
 
 def summarize(results: Sequence[AnswerResult]) -> Summary:
+    """Riepilogo della partita. Il tempo medio considera solo le risposte corrette
+    (0.0 se non ce ne sono)."""
     total = len(results)
+    correct_times = [r.elapsed for r in results if r.correct]
     return Summary(
         score=sum(score_answer(r.correct, r.elapsed) for r in results),
         max_score=total * (BASE_POINTS + MAX_SPEED_BONUS),
-        correct=sum(1 for r in results if r.correct),
+        correct=len(correct_times),
         total=total,
-        average_time=sum(r.elapsed for r in results) / total if total else 0.0,
+        average_time=sum(correct_times) / len(correct_times) if correct_times else 0.0,
     )

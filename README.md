@@ -13,6 +13,7 @@ Si può rispondere anche da tastiera: tasti 1-7 oppure C D E F G A B.
   (pieno se rispondi subito, zero dopo 5 secondi).
 - Nota sbagliata: 0 punti.
 - Massimo: 4000 punti.
+- Il tempo medio mostrato considera solo le risposte corrette.
 
 ## Risultati e classifica
 
