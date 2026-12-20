@@ -1,13 +1,9 @@
-# Python-generated files
+# Rust
+/target
+
+# Leftovers from the Python version
 __pycache__/
-*.py[oc]
 build/
 dist/
-wheels/
-*.egg-info
-
-# Virtual environments
 .venv
-
-# PyInstaller
 *.spec

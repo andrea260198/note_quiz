@@ -50,10 +50,11 @@ screen tells you.
 ## Commands
 
 ```bash
-uv sync                     # install dependencies
-uv run note-quiz            # start the game
-uv run mypy                 # static type checking (strict)
-uv run pytest               # tests
-uv run pyinstaller --windowed --noconfirm --name "Note Quiz" src/note_quiz/__main__.py
-open "dist/Note Quiz.app"   # start the built app
+cargo run --release         # start the game
+cargo test                  # tests
+cargo clippy --all-targets  # lints
+cargo build --release       # binary in target/release/note-quiz
 ```
+
+The UI is built with [egui](https://github.com/emilk/egui). The clef symbols are
+drawn with the system font Apple Symbols (macOS); without it a text label is shown.
