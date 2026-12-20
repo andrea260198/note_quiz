@@ -1,35 +1,59 @@
 # Note Quiz
 
-Gioco per Mac per imparare a leggere le note. Compare una nota a caso sul
-pentagramma, in chiave di sol o di fa (stessa probabilità): premi il bottone
-giusto (Do Re Mi Fa Sol La Si) il prima possibile. Dopo 20 note ricevi il
-punteggio.
+A Mac game for learning to read music. A random note appears on the staff, in
+treble or bass clef (equally likely): press the right button (Do Re Mi Fa Sol
+La Si) as fast as you can. After 20 notes you get your score.
 
-Si può rispondere anche da tastiera: tasti 1-7 oppure C D E F G A B.
+<p align="center">
+  <img src="docs/images/question.png" alt="A note on the treble clef staff, with the seven note buttons below" width="600">
+</p>
 
-## Punteggio
+You can also answer from the keyboard: keys 1-7, or C D E F G A B.
 
-- Nota giusta: 100 punti + un bonus di velocità fino a 100 punti
-  (pieno se rispondi subito, zero dopo 5 secondi).
-- Nota sbagliata: 0 punti.
-- Massimo: 4000 punti.
-- Il tempo medio mostrato considera solo le risposte corrette.
+The game's interface is in Italian and uses fixed-do note names
+(Do = C, Re = D, Mi = E, Fa = F, Sol = G, La = A, Si = B).
 
-## Risultati e classifica
+## Feedback
 
-Ogni partita viene salvata in
-`~/Library/Application Support/Note Quiz/results.json`. Alla fine del quiz
-compare la classifica delle 10 partite migliori (a parità di punteggio vince
-il tempo medio più basso), con la partita appena giocata evidenziata e la sua
-posizione su tutte le partite giocate.
+After each answer the note turns green or red. On a wrong answer, the button
+you pressed turns red and the correct one turns green, so you learn the note
+straight away.
 
-## Comandi
+<p align="center">
+  <img src="docs/images/wrong-answer.png" alt="A wrong answer in bass clef: the pressed button is red, the correct one green" width="600">
+</p>
+
+## Scoring
+
+- Correct note: 100 points plus a speed bonus of up to 100 points
+  (full bonus if you answer instantly, none after 5 seconds).
+- Wrong note: 0 points.
+- Maximum: 4000 points.
+- The average time shown counts only correct answers.
+
+## Results and leaderboard
+
+Every game is saved to
+`~/Library/Application Support/Note Quiz/results.json`. At the end of the
+quiz you see the leaderboard of your 10 best games (on equal scores, the lower
+average time wins), with the game you just played highlighted and its position
+among all the games you have played.
+
+<p align="center">
+  <img src="docs/images/results.png" alt="Results screen with the score, a new record and the leaderboard" width="600">
+</p>
+
+If the results file is damaged, it is not overwritten: it is moved aside as
+`results.danneggiato-<date-time>.json`, a new file is started, and the results
+screen tells you.
+
+## Commands
 
 ```bash
-uv sync                     # installa le dipendenze
-uv run note-quiz            # avvia il gioco
-uv run mypy                 # controllo statico dei tipi (strict)
-uv run pytest               # test
+uv sync                     # install dependencies
+uv run note-quiz            # start the game
+uv run mypy                 # static type checking (strict)
+uv run pytest               # tests
 uv run pyinstaller --windowed --noconfirm --name "Note Quiz" src/note_quiz/__main__.py
-open "dist/Note Quiz.app"   # avvia l'app compilata
+open "dist/Note Quiz.app"   # start the built app
 ```
