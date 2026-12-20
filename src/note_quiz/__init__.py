@@ -1,1 +1,1 @@
-"""Note Quiz: gioco per imparare a leggere le note sul pentagramma."""
+"""Note Quiz: a game for learning to read notes on the staff."""

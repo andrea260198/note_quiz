@@ -1,4 +1,4 @@
-"""Calcolo del punteggio in base a correttezza e velocità."""
+"""Scoring based on correctness and speed."""
 
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ class Summary:
     max_score: int
     correct: int
     total: int
-    average_time: float  # solo risposte corrette
+    average_time: float  # correct answers only
 
     @property
     def rating(self) -> str:
@@ -47,8 +47,8 @@ def score_answer(correct: bool, elapsed: float) -> int:
 
 
 def summarize(results: Sequence[AnswerResult]) -> Summary:
-    """Riepilogo della partita. Il tempo medio considera solo le risposte corrette
-    (0.0 se non ce ne sono)."""
+    """Game summary. The average time counts only correct answers
+    (0.0 if there are none)."""
     total = len(results)
     correct_times = [r.elapsed for r in results if r.correct]
     return Summary(

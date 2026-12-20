@@ -1,4 +1,4 @@
-"""Salvataggio dei risultati delle partite e classifica."""
+"""Saving game results and the leaderboard."""
 
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ HISTORY_FILE_NAME: Final = "results.json"
 
 @dataclass(frozen=True, slots=True)
 class GameRecord:
-    played_at: str  # ISO 8601, ora locale
+    played_at: str  # ISO 8601, local time
     score: int
     max_score: int
     correct: int
@@ -76,37 +76,82 @@ def _parse_record(raw: object) -> GameRecord | None:
     return GameRecord(played_at, score, max_score, correct, total, float(average_time))
 
 
-def load_records(path: Path) -> list[GameRecord]:
-    """Legge le partite salvate; un file assente o illeggibile vale come storico vuoto."""
+@dataclass(frozen=True, slots=True)
+class SaveResult:
+    records: list[GameRecord]
+    # Copy of the previous file, if it was damaged and could not be updated.
+    backup: Path | None = None
+
+
+def _read_entries(path: Path) -> list[object] | None:
+    """Raw history entries: [] if the file does not exist, None if it exists but is
+    not a valid JSON list. Other read errors are propagated."""
     try:
-        data: object = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        raw = path.read_bytes()
+    except FileNotFoundError:
         return []
-    if not isinstance(data, list):
-        return []
-    return [record for raw in data if (record := _parse_record(raw)) is not None]
+    try:
+        data: object = json.loads(raw)
+    except ValueError:
+        return None
+    return data if isinstance(data, list) else None
 
 
-def save_record(path: Path, record: GameRecord) -> list[GameRecord]:
-    """Aggiunge una partita allo storico (scrittura atomica) e restituisce tutte le partite."""
-    records = [*load_records(path), record]
+def _parse_entries(entries: list[object]) -> list[GameRecord]:
+    return [record for raw in entries if (record := _parse_record(raw)) is not None]
+
+
+def load_records(path: Path) -> list[GameRecord]:
+    """Read the saved games; a missing or unreadable file counts as an empty history."""
+    try:
+        entries = _read_entries(path)
+    except OSError:
+        return []
+    return _parse_entries(entries) if entries is not None else []
+
+
+def _backup_path(path: Path) -> Path:
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    candidate = path.with_name(f"{path.stem}.danneggiato-{stamp}{path.suffix}")
+    counter = 1
+    while candidate.exists():
+        candidate = path.with_name(f"{path.stem}.danneggiato-{stamp}-{counter}{path.suffix}")
+        counter += 1
+    return candidate
+
+
+def save_record(path: Path, record: GameRecord) -> SaveResult:
+    """Append a game to the history (atomic write) and return all the games.
+
+    Existing entries are written back unchanged, including unrecognized ones.
+    If the file exists but cannot be read as a JSON list, it is moved aside instead
+    of being overwritten."""
+    entries = _read_entries(path)
+    backup: Path | None = None
+    if entries is None:
+        backup = _backup_path(path)
+        os.replace(path, backup)
+        entries = []
+    records = [*_parse_entries(entries), record]
+    entries = [*entries, asdict(record)]
+
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".results-", suffix=".json")
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as tmp:
-            json.dump([asdict(r) for r in records], tmp, ensure_ascii=False, indent=2)
+            json.dump(entries, tmp, ensure_ascii=False, indent=2)
         os.replace(tmp_name, path)
     except BaseException:
         Path(tmp_name).unlink(missing_ok=True)
         raise
-    return records
+    return SaveResult(records, backup)
 
 
 def ranking(records: Sequence[GameRecord]) -> list[GameRecord]:
-    """Classifica: punteggio più alto prima; a parità, tempo medio più basso, poi la partita più vecchia."""
+    """Leaderboard: highest score first; on a tie, lowest average time, then the oldest game."""
     return sorted(records, key=lambda r: (-r.score, r.average_time, r.played_at))
 
 
 def rank_of(records: Sequence[GameRecord], record: GameRecord) -> int:
-    """Posizione (da 1) di `record` nella classifica."""
+    """Position (from 1) of `record` in the leaderboard."""
     return ranking(records).index(record) + 1

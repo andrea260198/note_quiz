@@ -1,7 +1,8 @@
-"""Finestra principale e logica di gioco."""
+"""Main window and game logic."""
 
 from __future__ import annotations
 
+import html
 import random
 import sys
 import time
@@ -46,7 +47,7 @@ RED: Final = "#d0393b"
 RANKING_SIZE: Final = 10
 RANKING_COLUMNS: Final = ["Pos.", "Punteggio", "Corrette", "Tempo medio", "Data"]
 
-# Tasti: 1-7 oppure notazione anglosassone C D E F G A B.
+# Keys: 1-7 or English note names C D E F G A B.
 KEY_TO_INDEX: Final[dict[int, int]] = {
     **{int(Qt.Key.Key_1) + i: i for i in range(7)},
     **{
@@ -69,7 +70,7 @@ QPushButton:hover {{ border-color: #6a6af0; }}
 
 
 def format_average_time(average_time: float, correct: int) -> str:
-    """Tempo medio delle risposte corrette; un trattino se non ce ne sono."""
+    """Average time of the correct answers; a dash if there are none."""
     return f"{average_time:.2f} s" if correct > 0 else "-"
 
 
@@ -214,7 +215,7 @@ class MainWindow(QMainWindow):
 
         self.start_game()
 
-    # --- flusso di gioco -------------------------------------------------
+    # --- game flow -------------------------------------------------------
 
     def start_game(self) -> None:
         self._results = []
@@ -274,7 +275,13 @@ class MainWindow(QMainWindow):
             f" &nbsp; Tempo medio (risposte corrette): <b>{format_average_time(summary.average_time, summary.correct)}</b>",
         ]
         try:
-            records = save_record(self._history_path, record)
+            saved = save_record(self._history_path, record)
+            records = saved.records
+            if saved.backup is not None:
+                lines.append(
+                    f"<span style='color:{RED}'>Il file dei risultati era danneggiato:"
+                    f" copia salvata come {html.escape(saved.backup.name)}</span>"
+                )
         except OSError as exc:
             records = [*load_records(self._history_path), record]
             lines.append(f"<span style='color:{RED}'>Impossibile salvare il risultato: {exc.strerror}</span>")
@@ -289,16 +296,20 @@ class MainWindow(QMainWindow):
         self._end.show_ranking(records, record)
         self._stack.setCurrentWidget(self._end)
 
-    # --- tastiera --------------------------------------------------------
+    # --- keyboard --------------------------------------------------------
 
-    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 (API Qt)
+    def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 (Qt API)
+        # Ignore auto-repeat from a held key: otherwise it would also answer
+        # the next note.
         index = KEY_TO_INDEX.get(event.key())
         if index is not None and self._stack.currentWidget() is self._game:
-            self.answer(index)
+            if not event.isAutoRepeat():
+                self.answer(index)
         elif event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space) and (
             self._stack.currentWidget() is self._end
         ):
-            self.start_game()
+            if not event.isAutoRepeat():
+                self.start_game()
         else:
             super().keyPressEvent(event)
 

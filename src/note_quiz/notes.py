@@ -1,4 +1,4 @@
-"""Logica delle note: chiavi, posizioni sul pentagramma e nomi."""
+"""Note logic: clefs, staff positions and names."""
 
 from __future__ import annotations
 
@@ -9,8 +9,8 @@ from typing import Final
 
 NOTE_NAMES: Final[tuple[str, ...]] = ("Do", "Re", "Mi", "Fa", "Sol", "La", "Si")
 
-# Step più basso e più alto (inclusi): 0 = prima linea, 8 = quinta linea.
-# -3..11 consente fino a due tagli addizionali sotto e sopra il pentagramma.
+# Lowest and highest step (inclusive): 0 = bottom line, 8 = top line.
+# -3..11 allows at most one ledger line below and above the staff.
 MIN_STEP: Final = -3
 MAX_STEP: Final = 11
 
@@ -21,7 +21,7 @@ class Clef(Enum):
 
     @property
     def bottom_line_index(self) -> int:
-        """Indice in NOTE_NAMES della nota sulla prima linea (Mi4 in sol, Sol2 in fa)."""
+        """Index in NOTE_NAMES of the note on the bottom line (E4 in treble, G2 in bass)."""
         return 2 if self is Clef.TREBLE else 4
 
 
@@ -40,7 +40,7 @@ def note_name(clef: Clef, step: int) -> str:
 
 
 def random_note(rng: random.Random, previous: Note | None = None) -> Note:
-    """Restituisce una nota casuale, diversa da `previous`."""
+    """Return a random note, different from `previous`."""
     while True:
         note = Note(
             clef=rng.choice((Clef.TREBLE, Clef.BASS)),
