@@ -14,6 +14,14 @@ Si può rispondere anche da tastiera: tasti 1-7 oppure C D E F G A B.
 - Nota sbagliata: 0 punti.
 - Massimo: 4000 punti.
 
+## Risultati e classifica
+
+Ogni partita viene salvata in
+`~/Library/Application Support/Note Quiz/results.json`. Alla fine del quiz
+compare la classifica delle 10 partite migliori (a parità di punteggio vince
+il tempo medio più basso), con la partita appena giocata evidenziata e la sua
+posizione su tutte le partite giocate.
+
 ## Comandi
 
 ```bash

@@ -5,22 +5,36 @@ from __future__ import annotations
 import random
 import sys
 import time
+from collections.abc import Sequence
+from pathlib import Path
 from typing import Final
 
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QKeyEvent
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
     QGridLayout,
     QHBoxLayout,
+    QHeaderView,
     QLabel,
     QMainWindow,
     QPushButton,
     QStackedWidget,
+    QTableWidget,
+    QTableWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
+from note_quiz.history import (
+    GameRecord,
+    default_history_path,
+    load_records,
+    rank_of,
+    ranking,
+    save_record,
+)
 from note_quiz.notes import NOTE_NAMES, Note, random_note
 from note_quiz.scoring import AnswerResult, score_answer, summarize
 from note_quiz.staff_widget import StaffWidget
@@ -29,6 +43,8 @@ NOTES_PER_GAME: Final = 20
 FEEDBACK_MS: Final = 450
 GREEN: Final = "#2e9d4f"
 RED: Final = "#d0393b"
+RANKING_SIZE: Final = 10
+RANKING_COLUMNS: Final = ["Pos.", "Punteggio", "Corrette", "Tempo medio", "Data"]
 
 # Tasti: 1-7 oppure notazione anglosassone C D E F G A B.
 KEY_TO_INDEX: Final[dict[int, int]] = {
@@ -113,28 +129,70 @@ class ResultsPage(QWidget):
 
         self.details = QLabel()
         self.details.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.details.setStyleSheet("font-size: 18px; line-height: 150%;")
+        self.details.setStyleSheet("font-size: 17px;")
+
+        ranking_title = QLabel(f"Classifica (prime {RANKING_SIZE})")
+        ranking_title.setStyleSheet("font-size: 16px; font-weight: 600;")
+
+        self.table = QTableWidget(0, len(RANKING_COLUMNS))
+        self.table.setHorizontalHeaderLabels(RANKING_COLUMNS)
+        self.table.verticalHeader().setVisible(False)
+        self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
+        self.table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
+        self.table.setStyleSheet("font-size: 14px;")
 
         again = QPushButton("Gioca ancora")
         again.setStyleSheet(_button_style("#6a6af0", "white"))
         again.setFixedWidth(220)
+        again.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         again.clicked.connect(window.start_game)
 
         layout = QVBoxLayout(self)
-        layout.addStretch()
+        layout.setContentsMargins(24, 20, 24, 20)
         layout.addWidget(self.title)
-        layout.addSpacing(16)
         layout.addWidget(self.details)
-        layout.addSpacing(24)
+        layout.addSpacing(8)
+        layout.addWidget(ranking_title)
+        layout.addWidget(self.table, stretch=1)
+        layout.addSpacing(8)
         layout.addWidget(again, alignment=Qt.AlignmentFlag.AlignCenter)
-        layout.addStretch()
+
+    def show_ranking(self, records: Sequence[GameRecord], current: GameRecord | None) -> None:
+        top = ranking(records)[:RANKING_SIZE]
+        self.table.setRowCount(len(top))
+        for row, record in enumerate(top):
+            when = record.played_at_datetime.strftime("%d/%m/%Y %H:%M")
+            values = (
+                str(row + 1),
+                str(record.score),
+                f"{record.correct}/{record.total}",
+                f"{record.average_time:.2f} s",
+                when,
+            )
+            is_current = record is current
+            for col, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                item.setTextAlignment(Qt.AlignmentFlag.AlignCenter)
+                if is_current:
+                    item.setBackground(QColor(GREEN))
+                    item.setForeground(QColor("white"))
+                    font = item.font()
+                    font.setBold(True)
+                    item.setFont(font)
+                self.table.setItem(row, col, item)
 
 
 class MainWindow(QMainWindow):
-    def __init__(self, rng: random.Random | None = None) -> None:
+    def __init__(
+        self, rng: random.Random | None = None, history_path: Path | None = None
+    ) -> None:
         super().__init__()
         self.setWindowTitle("Note Quiz")
-        self.resize(760, 520)
+        self.resize(760, 600)
+
+        self._history_path = history_path if history_path is not None else default_history_path()
 
         self._rng = rng if rng is not None else random.Random()
         self._results: list[AnswerResult] = []
@@ -204,12 +262,26 @@ class MainWindow(QMainWindow):
 
     def _show_results(self) -> None:
         summary = summarize(self._results)
+        record = GameRecord.from_summary(summary)
+        lines = [
+            summary.rating,
+            f"Note corrette: <b>{summary.correct}/{summary.total}</b>"
+            f" &nbsp; Tempo medio: <b>{summary.average_time:.2f} s</b>",
+        ]
+        try:
+            records = save_record(self._history_path, record)
+        except OSError as exc:
+            records = [*load_records(self._history_path), record]
+            lines.append(f"<span style='color:{RED}'>Impossibile salvare il risultato: {exc.strerror}</span>")
+        position = rank_of(records, record)
+        if position == 1 and len(records) > 1:
+            lines.append(f"<b style='color:{GREEN}'>Nuovo record!</b>")
+        games = "1 partita" if len(records) == 1 else f"{len(records)} partite"
+        lines.append(f"Posizione in classifica: <b>{position}</b> su {games}")
+
         self._end.title.setText(f"{summary.score} / {summary.max_score}")
-        self._end.details.setText(
-            f"{summary.rating}<br><br>"
-            f"Note corrette: <b>{summary.correct}/{summary.total}</b><br>"
-            f"Tempo medio di risposta: <b>{summary.average_time:.2f} s</b>"
-        )
+        self._end.details.setText("<br>".join(lines))
+        self._end.show_ranking(records, record)
         self._stack.setCurrentWidget(self._end)
 
     # --- tastiera --------------------------------------------------------
