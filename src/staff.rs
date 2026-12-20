@@ -60,13 +60,19 @@ pub fn show(ui: &mut egui::Ui, note: Option<Note>, note_color: Color32, has_musi
             Clef::Treble => (s * 9.0, y_for_step(2) + s * 1.8),
             Clef::Bass => (s * 4.6, y_for_step(6) + s * 2.07),
         };
-        painter.text(
-            Pos2::new(left + s * 0.4, anchor_y),
-            egui::Align2::LEFT_BOTTOM,
-            clef_glyph(note.clef),
+        // `anchor_y` is the text baseline (as in the Qt version): shift the galley
+        // so that its first glyph's baseline lands there.
+        let galley = painter.layout_no_wrap(
+            clef_glyph(note.clef).to_string(),
             FontId::new(px, FontFamily::Name(MUSIC_FONT.into())),
             Color32::BLACK,
         );
+        let baseline = galley
+            .rows
+            .first()
+            .and_then(|r| r.glyphs.first().map(|g| r.pos.y + g.pos.y))
+            .unwrap_or(0.0);
+        painter.galley(Pos2::new(left + s * 0.4, anchor_y - baseline), galley, Color32::BLACK);
     } else {
         let label = if note.clef == Clef::Treble { "Sol" } else { "Fa" };
         painter.text(
